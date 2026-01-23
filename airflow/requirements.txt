@@ -1,0 +1,5 @@
+apache-airflow-providers-snowflake
+apache-airflow-providers-docker
+pandas
+requests
+beautifulsoup4

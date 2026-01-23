@@ -1,0 +1,43 @@
+graph LR
+    subgraph Sources ["Fuentes de Datos"]
+        A[Airbnb CSV] -->|Subida de Archivo| B[Script de Ingesta]
+        C[API Tasas de Cambio] -->|Request HTTP| B
+        D[Scraping Barrios] -->|Parseo HTML| B
+    end
+
+    subgraph Orchestration ["Orquestación (Airflow)"]
+        direction TB
+        B[Ingesta Python/Docker]
+        E[Carga a Raw]
+        F[Transformación Staging]
+        G[Transformación Core]
+        H[Construcción Gold]
+    end
+
+    subgraph Storage ["Almacenamiento (Snowflake)"]
+        direction TB
+        I[(RAW Layer)]
+        J[(STAGING Layer)]
+        K[(CORE Layer)]
+        L[(GOLD Layer)]
+    end
+
+    subgraph Consumption ["Consumo"]
+        M[Jupyter Notebook]
+        N[BI Dashboard]
+    end
+
+    %% Data Flow
+    B -->|Graba JSON/CSV| E
+    E -->|COPY INTO| I
+    I -->|SQL| J
+    J -->|SQL| K
+    K -->|SQL| L
+    L -->|Consulta| M
+    L -->|Consulta| N
+
+    %% Dependency Lines
+    B -.->|Trigger| E
+    E -.->|Trigger| F
+    F -.->|Trigger| G
+    G -.->|Trigger| H

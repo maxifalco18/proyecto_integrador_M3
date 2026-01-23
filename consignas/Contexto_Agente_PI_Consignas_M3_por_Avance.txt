@@ -1,0 +1,215 @@
+# Contexto para Agente de IA — Consignas por Avance (M3)
+## Proyecto: Pipeline ELT + Data Warehouse escalable (cloud, batch)
+
+### Fuente
+Este contexto sintetiza e interpreta el documento **“M3 - Consignas.pdf”** (10 páginas) y lo convierte en requisitos accionables por **avance**.
+
+---
+
+## 1) Contexto del proyecto (qué se está construyendo)
+Te desempeñas como **Ingeniero/a de Datos** en una empresa en expansión que necesita una solución escalable para **integrar y analizar grandes volúmenes de datos** provenientes de múltiples fuentes (transacciones, interacciones con clientes, sensores) y fuentes externas (APIs y scraping).
+
+Debes diseñar y construir un pipeline **ELT** (Extract → Load → Transform) para desplegar en infraestructura **cloud**, almacenar en un **Data Warehouse** escalable y orquestar con **Apache Airflow**. Además, garantizar calidad y mantenibilidad mediante **CI/CD con GitHub Actions**.
+
+---
+
+## 2) Preguntas de negocio (guían el modelo analítico)
+Estas preguntas deben guiar la selección de fuentes, el diseño del DWH (capas) y las transformaciones:
+- ¿Cuál es el precio promedio de los alojamientos por barrio y distrito?
+- ¿Qué tipo de habitación es el más ofrecido y cuál genera mayor revenue estimado?
+- ¿Cuáles son los anfitriones con más propiedades listadas y cómo varían sus precios?
+- ¿Existen diferencias significativas en la disponibilidad anual entre barrios o tipos de alojamiento?
+- ¿Cómo evoluciona el número de reseñas por mes en los diferentes distritos de la ciudad?
+- ¿Qué barrios tienen la mayor concentración de alojamientos activos?
+- ¿Cómo se distribuyen los precios y qué outliers existen?
+- ¿Qué relación hay entre la disponibilidad anual y la cantidad de reseñas como proxy de ocupación?
+
+Dataset mencionado: **AB_NYC.csv** (como fuente base/ejemplo).
+
+---
+
+## 3) Capas del Data Warehouse (nomenclatura esperada)
+El documento pide definir capas explícitas (ejemplo dado): **raw, staging, core, gold**.
+- **Raw/Staging layer**: almacenamiento de datos sin transformar (o con mínima estandarización).
+- **Capa intermedia/transformada (core)**: datos limpios, estructurados, integrados.
+- **Capa de consumo (gold / modelo de negocio)**: datasets listos para análisis/visualización.
+
+Nota: el agente debe **definir el propósito y contrato** de cada capa para el pipeline.
+
+---
+
+## 4) Tech Stack requerido (mínimo del documento)
+- **Snowflake**
+- **Python**
+- **SQL**
+- **Docker**
+Y en la etapa final:
+- **Airflow**
+- **GitHub Actions**
+
+---
+
+# 5) CONSIGNAS POR AVANCE (entregables y checklist)
+
+## Avance 1 — Diseño de la arquitectura (documento técnico + diagrama)
+Objetivo: sentar las bases del sistema (la “columna vertebral”).
+
+### Entregables exigidos
+1) **Documento técnico** con:
+- Objetivo del pipeline.
+- Descripción de etapas ELT (Extract, Load, Transform).
+- Contexto general del proyecto y necesidades que aborda.
+
+2) **Diagrama técnico de arquitectura** que incluya:
+- Fuentes de datos diferenciadas: bases de datos, archivos planos, scraping, APIs.
+- Herramientas/servicios por etapa (scripts, DBs, orquestador, etc.).
+- Flujo completo: extracción → carga → transformaciones → disponibilidad final en DWH/sistema de análisis.
+
+3) **Definición de capas del DWH** (raw, staging, core, gold) y propósito de cada una.
+
+4) **Justificación de herramientas** con criterios:
+- Escalabilidad
+- Facilidad de integración
+- Rendimiento/eficiencia
+- Adecuación al contexto
+
+5) **Identificación y análisis de fuentes** en relación a las preguntas de negocio:
+- Identificar fuentes internas/externas disponibles
+- Evaluar relevancia y valor analítico
+- Asegurar que permiten responder las preguntas con solidez
+
+### Criterios de aceptación sugeridos (operativos)
+- Diagrama “end-to-end” sin huecos (se ve de dónde sale cada dato y dónde aterriza).
+- Capas con contrato claro (qué entra/sale, formato, particionado/fechas, claves).
+- Justificación argumentada (trade-offs, no “porque sí”).
+- Trazabilidad: cada pregunta de negocio mapea a entidades/campos/capas.
+
+---
+
+## Avance 2 — Extracción de datos (Python + Docker + Raw)
+Objetivo: implementar recolección automatizada y carga coherente a **capa raw**.
+
+### Entregables exigidos
+1) **Script en Python** para extracción desde:
+- APIs públicas o privadas (requests/httpx/aiohttp)
+- Web scraping (BeautifulSoup/Selenium/Scrapy)
+
+2) El script debe:
+- Parametrizar endpoints/URLs
+- Manejo de errores y control de fallos
+- Guardar datos localmente o en memoria (dict, DataFrame, etc.)
+
+3) **Dockerfile** para contenerizar:
+- Imagen base liviana (ej: python:3.10-slim)
+- Instalar deps desde requirements.txt
+- Copiar script y definir ENTRYPOINT claro
+- Comentarios explicativos
+- Build/run verificables (docker build, docker run)
+
+4) **Integración en raw**:
+- Un repositorio único de almacenamiento temporal (carpeta raw local / bucket / DB)
+- Esquema común de nombres, formatos y estructura
+- Transformaciones mínimas solo para coherencia entre fuentes
+
+5) **Verificación de carga**:
+- Validar que archivos/registros se almacenan correctamente
+- Chequear existencia, tamaño mínimo, integridad
+- Logs/alertas ante errores o duplicaciones
+
+6) **Estandarización de formatos**:
+- CSV para tabular simple
+- JSON para jerárquico/semiestructurado
+- Convención de nombres (ej: fuente_fecha.json)
+- UTF-8 y delimitadores estándar
+
+7) **Validación de calidad** (rutina/script):
+- Calidad: nulos, tipos, unicidad de claves
+- Completitud: campos esperados presentes
+- Coherencia: fechas válidas, números positivos, etc.
+- Documentar criterios + reportes automáticos
+
+8) **Publicación de imagen Docker**:
+- Subir a Docker Hub / GHCR / Artifact Registry
+- Definir nombre/versión/tags
+- Documentar uso (docker pull/run)
+- Imagen reutilizable por orquestador (Airflow/Prefect)
+
+### Criterios de aceptación sugeridos
+- “Un comando” reproduce extracción (con parámetros y logs).
+- Raw queda ordenado por fuente y fecha (sin overwrite accidental).
+- Validación detecta duplicados y fallos de descarga.
+- Docker funciona sin depender del entorno local.
+
+---
+
+## Avance 3 — Transformación (SQL/PySpark + integración no estructurada)
+Objetivo: convertir datos crudos en información lista para análisis por capas.
+
+### Entregables exigidos
+1) Scripts en **SQL o PySpark** para transformaciones según preguntas de negocio.
+2) Transformaciones que integren **datos no estructurados** con datos estructurados existentes.
+3) **Validación** de ejecución correcta y persistencia en capas correspondientes del DWH.
+
+Conocimientos/énfasis del documento:
+- Fundamentos de arquitectura de datos
+- Data Warehousing
+- ETL/ELT/ETLT
+- Optimización de flujos ETL/ELT
+
+Tech stack (documento): Snowflake, Python, SQL, Docker.
+
+### Criterios de aceptación sugeridos
+- Modelo analítico responde explícitamente a las preguntas de negocio (agregaciones por barrio/distrito, revenue estimado, etc.).
+- Transformaciones idempotentes (misma entrada → misma salida; no duplican).
+- Controles de calidad post-transformación (conteos, nulos, llaves, rangos).
+- Persistencia por capa (core vs gold) sin mezclar responsabilidades.
+
+---
+
+## Avance 4 — Orquestación + CI/CD (Airflow + GitHub Actions)
+Objetivo: operar el pipeline de forma autónoma y confiable.
+
+### Entregables exigidos (PI1..PI7 del documento)
+PI1) Configurar **Apache Airflow** con Docker Compose + Dockerfile y construir una imagen lista para cloud.
+PI2) Definir **DAGs** en Airflow para orquestar ingesta → transformación → carga.
+PI3) Gestión robusta de dependencias:
+- Idempotencia
+- Manejo de errores en el flujo
+
+PI4) Configurar **CI/CD con GitHub Actions**
+PI5) Conocimiento: Orquestación con Airflow
+PI6) Tech stack: Airflow, Docker, Python, GitHub Actions, SQL, Snowflake
+PI7) Extra credit:
+- Pruebas end-to-end (ingesta → almacenamiento final en DWH)
+- Pruebas de integridad, calidad y desempeño
+
+### Criterios de aceptación sugeridos
+- DAG corre completo con retries/alertas básicas.
+- Separación por tareas (extract → load_raw → transform_core → build_gold).
+- CI corre en push/PR y bloquea merges si falla.
+- Pruebas mínimas: smoke tests + data quality checks.
+
+---
+
+## 6) Antipatrones a evitar (porque rompen el proyecto)
+- Scripts sin parámetros (URLs hardcodeadas) → imposible escalar/reutilizar.
+- Raw “mutable” sin versionado/particionado por fecha → difícil auditar.
+- Transformaciones mezcladas con extracción (ETL “enmascarado”) → difícil depurar.
+- Sin logs/validaciones → el pipeline “falla en silencio”.
+- DAG monolítico (una tarea gigante) → sin reintentos finos y sin observabilidad.
+- CI/CD solo “build” sin tests → deuda técnica instantánea.
+
+---
+
+## 7) Decisiones abiertas que el agente debe resolver (con supuestos explícitos)
+El documento define el **qué**; el agente debe completar el **cómo**:
+- Formato raw (CSV/JSON/Parquet) y convención de carpetas/particiones.
+- Estrategia incremental (por fecha, por watermark, etc.).
+- Qué se considera “no estructurado” y cómo se integra (ej: JSON campos, reviews, etc.).
+- En Snowflake: esquema de capas (bases/schemas), llaves, clustering, tests.
+- Qué se testea en CI (unit, integration, e2e) y con qué herramientas.
+
+---
+
+## 8) Instrucción sugerida al agente (prompt de uso)
+“Usá este contexto como especificación por avances. Proponé un MVP y una versión escalable. Declarar supuestos. Entregar: arquitectura (doc + diagrama), diseño de capas, extracción en Python (dockerizada), transformaciones (SQL/PySpark) orientadas a preguntas de negocio, DAGs de Airflow, y CI/CD con GitHub Actions con pruebas mínimas.”

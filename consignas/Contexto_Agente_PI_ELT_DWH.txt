@@ -1,0 +1,136 @@
+# Contexto para Agente de IA — Proyecto Integrador (Henry)
+## Tema: Pipeline de datos tipo ELT + Data Warehouse escalable (batch)
+
+### 1) Resumen ejecutivo (qué es esto)
+Actúas como **Ingeniero/a de Datos** en una empresa en expansión que necesita una solución **escalable en la nube** para integrar y analizar **grandes volúmenes de datos** provenientes de múltiples fuentes:
+- Transacciones comerciales
+- Interacciones con clientes
+- Registros/telemetría de sensores
+- Fuentes externas obtenidas por **APIs** y/o **web scraping**
+
+El desafío es **diseñar y construir** un pipeline **ELT** (Extract → Load → Transform) desplegable en cloud:
+- Ingesta y carga a un **Data Warehouse** (DWH) por lotes (**batch**).
+- Transformaciones eficientes y mantenibles.
+- **Orquestación** con **Apache Airflow**.
+- **CI/CD** automatizado con **GitHub Actions** para garantizar calidad y trazabilidad.
+
+---
+
+### 2) Objetivos del proyecto (requisitos funcionales)
+Debes:
+1. Diseñar un pipeline **ELT** para ingesta, transformación y almacenamiento (batch).
+2. Construir un **Data Warehouse escalable** y **estructurado en capas**.
+3. Implementar ingesta con **scripts en Python** (APIs / scraping).
+4. Aplicar transformaciones sobre grandes volúmenes con **SQL** (y/o **PySpark**).
+5. Gestionar/procesar datos **no estructurados** dentro del DWH usando tecnologías **NoSQL**.
+6. Orquestar el pipeline end-to-end (ingesta → extracción → transformación → persistencia) con **Airflow**.
+7. Configurar flujos **CI/CD** con **GitHub Actions** (tests por push/PR, calidad, trazabilidad).
+
+---
+
+### 3) Entregable final (qué se espera “al final”)
+Se espera una **implementación completa** del pipeline ELT, incluyendo:
+- **DAGs de Airflow**
+- Scripts de **ingesta** y **transformación**
+- Construcción de **capas del Data Warehouse**
+- Tablas **optimizadas** para análisis (analistas + data scientists)
+- Una capa final **Gold / Data Mart** que use el DWH para **responder preguntas de negocio**
+- Un **dashboard en un Jupyter Notebook** (consumiendo la capa Gold)
+
+---
+
+### 4) Avances / entregables por fase (roadmap del PI)
+#### Avance #1 — Diseño de arquitectura (documento técnico)
+Entregable: documento que describa el diseño general de la arquitectura del pipeline ELT.
+Debe incluir:
+- Diagrama detallado del pipeline: fuentes (incluye APIs/web scraping), herramientas por etapa y flujo completo.
+- Definición explícita de **capas del DWH** y el propósito de cada una.
+- Justificación de herramientas/tecnologías (escala, integración, rendimiento, adecuación).
+- Identificación/análisis de fuentes de datos en función de las **preguntas de negocio**.
+
+#### Avance #2 — Extracción de datos (Python + Docker + Raw)
+Objetivo: capturar datos externos y cargarlos en la **capa Raw**.
+Requisitos:
+- Script en **Python** para extracción desde APIs y/o web scraping.
+- Contenerización con **Docker** (Dockerfile limpio, funcional, documentado).
+- Integración consistente de múltiples fuentes en **Raw**, respetando formato/estructura esperada.
+- Verificación de carga correcta en un almacenamiento temporal previo a transformación.
+- Estandarización/estructuración a formatos adecuados (CSV/JSON/etc.).
+- Validación de **calidad, completitud y coherencia**.
+- Publicación/disponibilidad de la imagen Docker en un entorno cloud (para despliegue/reutilización).
+
+#### Avance #3 — Transformación de datos (SQL / PySpark + capas analíticas)
+Objetivo: convertir dato bruto en valor.
+Requisitos:
+- Scripts en **SQL** o **PySpark** para transformaciones según preguntas de negocio.
+- Integración de datos **no estructurados** con datos estructurados.
+- Validación de ejecución correcta y persistencia en las capas correspondientes del DWH.
+
+#### Avance #4 — Orquestación y CI/CD (Airflow + Docker + GitHub Actions)
+Objetivo: que el sistema funcione de forma autónoma y confiable.
+Requisitos:
+- Configuración de **Airflow** con **Docker Compose** y Dockerfile (imagen lista para cloud).
+- Definición de **DAGs** que orquesten ingesta → transformación → carga.
+- Gestión robusta de dependencias entre tareas:
+  - Idempotencia
+  - Manejo de errores (retries, fallos parciales, alertas)
+- CI/CD con **GitHub Actions**:
+  - Ejecutar pruebas automáticamente en cada push/PR
+  - Asegurar calidad continua del código
+
+---
+
+### 5) Componentes y tecnologías mencionadas (mínimo esperado)
+- **Python**: extracción/ingesta (APIs, web scraping, normalización)
+- **Docker**: contenerización de scripts/servicios
+- **Data Warehouse por capas**: Raw + capas intermedias + Gold/Data Mart
+- **SQL** (y/o **PySpark**) para transformaciones
+- **NoSQL** para gestionar datos no estructurados
+- **Apache Airflow**: orquestación (DAGs)
+- **GitHub Actions**: CI/CD (tests, validación)
+
+---
+
+### 6) Criterios de aceptación (checklist de “está bien hecho”)
+- Pipeline ELT end-to-end reproducible (idealmente: correr de cero con README).
+- Raw carga datos de múltiples fuentes con formato consistente.
+- Transformaciones generan capas analíticas y una capa Gold que responde a preguntas de negocio.
+- Orquestación en Airflow con tareas bien separadas, dependencias claras y idempotencia.
+- Validaciones de datos (calidad/completitud/coherencia) integradas en el flujo.
+- CI/CD que ejecuta tests/lints/validaciones al menos en push/PR.
+- Entregable final incluye notebook con dashboard consumiendo Gold.
+
+---
+
+### 7) Decisiones abiertas (no especificadas en el PDF, el agente debe preguntar o asumir)
+El PDF define “qué” pero no el “cómo” específico. El agente debería acordar:
+- Qué herramientas concretas se usarán para:
+  - DWH (Postgres/BigQuery/Snowflake/Redshift/etc.)
+  - NoSQL (MongoDB/Elastic/OpenSearch/etc.)
+  - Storage Raw (S3/GCS/Azure Blob/local)
+  - Transformaciones (dbt / SQL puro / Spark)
+- Esquema de capas (nombres y contratos: raw/bronze/silver/gold).
+- Frecuencia de batch, particionamiento, manejo de incrementalidad (CDC o timestamp).
+- Estrategia de “data quality” (tests tipo Great Expectations/dbt tests, etc.)
+- Observabilidad (logs, métricas, alertas) y manejo de errores.
+- Seguridad/secret management (variables, vault, GitHub secrets).
+
+---
+
+### 8) Preguntas que el agente debería hacer (o completar con supuestos explícitos)
+1. ¿Cuáles son las **preguntas de negocio** a responder? (definen el modelo Gold)
+2. ¿Cuáles son las **fuentes exactas** (APIs/sites/sensores)? ¿Volumen y frecuencia?
+3. ¿Qué cloud/servicios están disponibles? ¿Restricciones de herramientas?
+4. ¿Formato esperado de Raw (JSON/Parquet/CSV) y contratos de esquema?
+5. ¿Requisitos de SLA/SLO? (refresh diario, horario, tolerancia a fallos)
+6. ¿Qué significa “NoSQL” en este contexto (documentos vs búsqueda vs key-value)?
+
+---
+
+### 9) Cómo usar este TXT como “contexto” de un agente
+Sugerencia de instrucción para el agente:
+- “Usá este contexto como requisitos del proyecto. Proponé un MVP y una opción escalable. Explicá supuestos. Entregá: arquitectura, diagrama, capas del DWH, diseño de DAGs, estrategia de calidad, y un plan de CI/CD.”
+
+---
+
+Fuente: interpretación del contenido del PDF “DE _ Presentación del PI _ Pipeline.pptx.pdf”.
