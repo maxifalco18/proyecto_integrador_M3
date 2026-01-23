@@ -1,4 +1,4 @@
--- 1. Setup Environment
+-- 1. Configuración del Entorno
 USE ROLE SYSADMIN;
 
 CREATE OR REPLACE WAREHOUSE COMPUTE_WH__M3
@@ -10,14 +10,14 @@ CREATE OR REPLACE WAREHOUSE COMPUTE_WH__M3
 CREATE OR REPLACE DATABASE AIRBNB_NYC_M3;
 USE DATABASE AIRBNB_NYC_M3;
 
--- 2. Create Layers (Schemas)
+-- 2. Crear Capas (Schemas)
 CREATE OR REPLACE SCHEMA RAW;
 CREATE OR REPLACE SCHEMA STAGING;
 CREATE OR REPLACE SCHEMA CORE;
 CREATE OR REPLACE SCHEMA GOLD;
 
--- 3. Create Stage for Raw Data loading
--- Assumption: You will use SnowSQL to PUT files here or map to S3
+-- 3. Crear Stage para carga de Datos Raw
+-- Supuesto: Se usará SnowSQL para subir archivos aquí o mapear a S3
 USE SCHEMA RAW;
 CREATE OR REPLACE STAGE my_internal_stage
     FILE_FORMAT = (TYPE = 'CSV' FIELD_OPTIONALLY_ENCLOSED_BY = '"' SKIP_HEADER = 1);
