@@ -22,13 +22,13 @@ environment:
 ## 2. Formato del Identificador de Cuenta (Account ID)
 
 ### El Problema
-Al usar el identificador de "Organización.Cuenta" (ej: `NDNNCRG.JA39895`) con un punto, el driver de Python puede generar una URL incorrecta para la validación SSL (`...snowflakecomputing.com`).
+Al usar el identificador de "Organización.Cuenta" (ej: `ORGANIZACION.CUENTA`) con un punto, el driver de Python puede generar una URL incorrecta para la validación SSL (`...snowflakecomputing.com`).
 - **Error observado:** `OperationalError: ... Certificate subject name does not match target host name`.
 
 ### La Solución Correcta
 Reemplazar el punto (`.`) por un guion (`-`) en el identificador de la cuenta al definirlo en las variables de entorno, especialmente para la construcción de la URL de conexión.
-- **Correcto:** `NDNNCRG-JA39895`
-- **Incorrecto:** `NDNNCRG.JA39895`
+- **Correcto:** `ORGANIZACION-CUENTA`
+- **Incorrecto:** `ORGANIZACION.CUENTA`
 
 ## 3. Uso de Archivos SQL en DAGs
 
@@ -72,3 +72,19 @@ ctx = snowflake.connector.connect(
     # ...
 )
 ```
+
+## 5. Versiones de los Providers en la Imagen de Airflow
+
+### El Problema
+Instalar `apache-airflow-providers-snowflake` sin versión sobre `apache/airflow:2.8.0` hace que pip elija el provider más nuevo, que pide un Airflow más nuevo, y termina actualizando Airflow dentro de la imagen.
+
+### La Solución Correcta
+Instalar con el archivo de constraints de la misma versión de Airflow y fijar `apache-airflow==2.8.0` en el mismo comando (ver `airflow/Dockerfile`).
+
+## 6. Errores que Parecen Éxitos
+
+### El Problema
+El script de ingesta capturaba las excepciones, las escribía en el log y terminaba con código 0. Airflow marcaba la tarea en verde aunque no hubiera descargado nada.
+
+### La Solución Correcta
+Dejar que la excepción termine el proceso. El código de salida distinto de 0 hace fallar la tarea y activa los reintentos.

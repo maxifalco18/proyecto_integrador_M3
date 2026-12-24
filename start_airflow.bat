@@ -9,8 +9,8 @@ if %errorlevel% neq 0 (
 
 echo Iniciando Airflow...
 cd airflow
-docker-compose --env-file ../.env down
-docker-compose --env-file ../.env up -d --build
+docker compose --env-file ../.env down
+docker compose --env-file ../.env up -d --build
 
 echo.
 echo Airflow se esta iniciando en segundo plano.

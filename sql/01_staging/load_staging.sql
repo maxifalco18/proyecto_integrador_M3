@@ -32,8 +32,8 @@ CREATE OR REPLACE TABLE RAW.exchange_rates_raw (
 
 -- Datos de Scraping (Barrios)
 CREATE OR REPLACE TABLE RAW.neighborhoods_raw (
-    borough STRING,
     neighborhood STRING,
+    limits STRING,
     _ingestion_timestamp TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
 );
 
@@ -50,15 +50,16 @@ FROM @RAW.my_internal_stage/AB_NYC_2019.csv
 FILE_FORMAT = (TYPE = 'CSV' FIELD_OPTIONALLY_ENCLOSED_BY = '"' SKIP_HEADER = 1 NULL_IF = ('', 'NULL') ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE)
 ON_ERROR = 'CONTINUE';
 
-COPY INTO RAW.neighborhoods_raw (borough, neighborhood)
+-- PUT comprime los archivos: en el stage terminan en .csv.gz y .json.gz
+COPY INTO RAW.neighborhoods_raw (neighborhood, limits)
 FROM @RAW.my_internal_stage/neighborhoods_wiki 
 FILE_FORMAT = (TYPE = 'CSV' FIELD_OPTIONALLY_ENCLOSED_BY = '"' SKIP_HEADER = 1)
-PATTERN = '.*neighborhoods_wiki_.*[.]csv';
+PATTERN = '.*neighborhoods_wiki_.*[.]csv([.]gz)?';
 
 COPY INTO RAW.exchange_rates_raw (data)
 FROM @RAW.json_stage/exchange_rates 
 FILE_FORMAT = (TYPE = 'JSON' STRIP_OUTER_ARRAY = TRUE)
-PATTERN = '.*exchange_rates_.*[.]json';
+PATTERN = '.*exchange_rates_.*[.]json([.]gz)?';
 
 
 -- ============================================================================

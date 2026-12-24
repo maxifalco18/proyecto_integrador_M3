@@ -1,40 +1,36 @@
-name: ELT Pipeline CI
+name: CI
 
 on:
   push:
-    branches: ["main", "DEV"]
+    branches: [main]
   pull_request:
-    branches: ["main"]
+    branches: [main]
+
+env:
+  AIRFLOW_VERSION: "2.8.0"
 
 jobs:
-  build-and-test:
+  tests:
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Configurar Python 3.10
-        uses: actions/setup-python@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -v --ignore tests/test_dag.py
 
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          pip install flake8 pytest
-          if [ -f src/ingestion/requirements.txt ]; then pip install -r src/ingestion/requirements.txt; fi
-
-      - name: Lint con flake8
-        run: |
-          # detener el build si hay errores de sintaxis o nombres indefinidos
-          flake8 src --count --select=E9,F63,F7,F82 --show-source --statistics
-          # exit-zero trata todos los errores como advertencias.
-          flake8 src --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-
-      - name: Test con pytest
-        env:
-          RAW_PATH: "./data/raw" # Sobreescribir para entorno CI
-        run: |
-          # Crear datos dummy para tests si es necesario
-          mkdir -p data/raw
-          pytest tests/
+  # Same Airflow version and constraints as airflow/Dockerfile
+  dag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Airflow
+        run: >
+          pip install "apache-airflow==${AIRFLOW_VERSION}" -r airflow/requirements.txt pytest
+          --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-3.10.txt"
+      - run: pytest -v tests/test_dag.py

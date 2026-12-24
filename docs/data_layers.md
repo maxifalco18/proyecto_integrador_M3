@@ -6,8 +6,8 @@ Este documento define la estructura de capas dentro de **Snowflake**, sus respon
 *   **Propósito**: Almacenar datos crudos tal cual llegan de la fuente ("As-is"). Inmutabilidad histórica.
 *   **Formato de Archivo (Stage)**: CSV, JSON, Parquet.
 *   **Tablas (Snowflake)**: Tablas con columna `VARIANT` (para JSON) o string completos para minimizar fallos de carga inicial.
-*   **Metadata**: `_ingestion_timestamp`, `source_system`, `filename`.
-*   **Estrategia de Carga**: `APPEND ONLY` (no se borra ni actualiza nada).
+*   **Metadata**: `_ingestion_timestamp`.
+*   **Estrategia de Carga**: se reconstruye en cada corrida a partir de los archivos del stage, que conserva un archivo por fuente y día.
 
 ## 2. STAGING (Silver - Step 1) Layer
 *   **Propósito**: Limpieza inicial, tipado y estandarización de nombres.

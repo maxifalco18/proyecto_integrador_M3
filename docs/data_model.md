@@ -45,7 +45,7 @@ erDiagram
 *   `dim_listings`: Dimension de Propiedades. SCD Tipo 1 (Sobreescritura simple para MVP).
 *   `dim_hosts`: Dimensión de Anfitriones.
 *   `dim_neighborhoods`: Dimensión Geográfica normalizada.
-*   `fact_listings_snapshot`: Tabla de hechos transaccional mensual/diaria. Registra el estado de la propiedad (precio, disponibilidad) al momento de la carga.
+*   `fact_listings_snapshot`: Tabla de hechos con el estado de cada propiedad (precio, disponibilidad) en la última carga. Se reconstruye en cada corrida: no guarda snapshots anteriores.
 
 ### CAPA GOLD
 *   `avg_price_neighborhood`: Responde a "¿Precio promedio por barrio?".
