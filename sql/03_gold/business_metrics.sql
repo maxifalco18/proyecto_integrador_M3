@@ -35,15 +35,17 @@ GROUP BY 1
 ORDER BY 4 DESC;
 
 -- ============================================================================
--- 3. REVIEW: Top Hosts
+-- 3. PREGUNTA: Hosts con más propiedades
+-- Se agrupa por host_id: hay muchos anfitriones distintos que comparten nombre.
 -- ============================================================================
 CREATE OR REPLACE TABLE top_hosts_metrics AS
 SELECT
+    h.host_id,
     h.host_name,
     COUNT(DISTINCT f.listing_id) as properties_count,
     ROUND(AVG(f.price), 2) as avg_price_portfolio
 FROM CORE.fact_listings_snapshot f
 JOIN CORE.dim_hosts h ON f.host_id = h.host_id
-GROUP BY 1
-ORDER BY 2 DESC
+GROUP BY 1, 2
+ORDER BY 3 DESC, 1
 LIMIT 10;

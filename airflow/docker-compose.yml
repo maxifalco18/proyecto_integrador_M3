@@ -1,78 +1,58 @@
-version: "3"
+x-airflow: &airflow
+  build: .
+  env_file: ../.env
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?see .env.example}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW_CONN_SNOWFLAKE_DEFAULT: '{"conn_type": "snowflake", "login": "${SNOWFLAKE_USER}", "password": "${SNOWFLAKE_PASSWORD}", "schema": "${SNOWFLAKE_SCHEMA}", "extra": {"account": "${SNOWFLAKE_ACCOUNT}", "warehouse": "${SNOWFLAKE_WAREHOUSE}", "database": "${SNOWFLAKE_DATABASE}", "role": "${SNOWFLAKE_ROLE}"}}'
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ../src:/opt/airflow/src
+    - ../data:/opt/airflow/data
+    - ../sql:/opt/airflow/sql
+  depends_on: &airflow-depends
+    airflow-init:
+      condition: service_completed_successfully
+
 services:
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+
+  # Creates the metadata tables and the local admin user (airflow / airflow)
+  airflow-init:
+    <<: *airflow
+    command: version
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: airflow
+      _AIRFLOW_WWW_USER_PASSWORD: airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   airflow-webserver:
-    build: .
+    <<: *airflow
     command: webserver
     ports:
       - "8080:8080"
-    env_file:
-      - ../.env
-    environment:
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
-      - AIRFLOW__CORE__FERNET_KEY=46BKJoQYlPPOexq0OhDZnIlNepKFf87WFwLbfzqDDho=
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - 'AIRFLOW_CONN_SNOWFLAKE_DEFAULT={"conn_type": "snowflake", "login": "${SNOWFLAKE_USER}", "password": "${SNOWFLAKE_PASSWORD}", "schema": "${SNOWFLAKE_SCHEMA}", "extra": {"account": "${SNOWFLAKE_ACCOUNT}", "warehouse": "${SNOWFLAKE_WAREHOUSE}", "database": "${SNOWFLAKE_DATABASE}", "role": "${SNOWFLAKE_ROLE}"}}'
-    volumes:
-      - ./dags:/opt/airflow/dags
-      - ../src:/opt/airflow/src
-      - ../data:/opt/airflow/data
-      - ../sql:/opt/airflow/sql
-    depends_on:
-      - postgres
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
       interval: 30s
       timeout: 30s
       retries: 5
 
-  postgres:
-    image: postgres:13
-    environment:
-      - POSTGRES_USER=airflow
-      - POSTGRES_PASSWORD=airflow
-      - POSTGRES_DB=airflow
-
-  airflow-init:
-    build: .
-    env_file:
-      - ../.env
-    environment:
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-    depends_on:
-      - postgres
-    entrypoint: /bin/bash
-    command:
-      - -c
-      - |
-        airflow db init &&
-        airflow users create \
-          --username airflow \
-          --firstname Airflow \
-          --lastname Admin \
-          --role Admin \
-          --email airflow@example.com \
-          --password airflow
-    volumes:
-      - ./dags:/opt/airflow/dags
-
   airflow-scheduler:
-    build: .
+    <<: *airflow
     command: scheduler
-    env_file:
-      - ../.env
-    environment:
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
-      - AIRFLOW__CORE__FERNET_KEY=46BKJoQYlPPOexq0OhDZnIlNepKFf87WFwLbfzqDDho=
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - 'AIRFLOW_CONN_SNOWFLAKE_DEFAULT={"conn_type": "snowflake", "login": "${SNOWFLAKE_USER}", "password": "${SNOWFLAKE_PASSWORD}", "schema": "${SNOWFLAKE_SCHEMA}", "extra": {"account": "${SNOWFLAKE_ACCOUNT}", "warehouse": "${SNOWFLAKE_WAREHOUSE}", "database": "${SNOWFLAKE_DATABASE}", "role": "${SNOWFLAKE_ROLE}"}}'
-    volumes:
-      - ./dags:/opt/airflow/dags
-      - ../src:/opt/airflow/src
-      - ../data:/opt/airflow/data
-      - ../sql:/opt/airflow/sql
-    depends_on:
-      - postgres

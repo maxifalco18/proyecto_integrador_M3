@@ -1,5 +1,6 @@
+apache-airflow-providers-common-sql
 apache-airflow-providers-snowflake
-apache-airflow-providers-docker
+beautifulsoup4
+lxml
 pandas
 requests
-beautifulsoup4

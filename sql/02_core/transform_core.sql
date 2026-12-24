@@ -17,11 +17,13 @@ SELECT
 FROM STAGING.stg_listings;
 
 CREATE OR REPLACE TABLE dim_hosts AS
-SELECT DISTINCT
+-- Una fila por anfitrión, aunque el nombre venga escrito de más de una forma
+SELECT
     host_id,
-    host_name,
+    MAX(host_name) as host_name,
     CURRENT_TIMESTAMP() as _etl_loaded_at
-FROM STAGING.stg_listings;
+FROM STAGING.stg_listings
+GROUP BY host_id;
 
 CREATE OR REPLACE TABLE dim_neighborhoods AS
 SELECT DISTINCT
